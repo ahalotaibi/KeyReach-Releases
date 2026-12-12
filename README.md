@@ -1,6 +1,6 @@
 # KeyReach
 
-[Download KeyReach 1.0](https://github.com/ahalotaibi/KeyReach-Releases/releases/tag/v1.0)
+[Download the latest version of KeyReach](https://github.com/ahalotaibi/KeyReach-Releases/releases/latest)
 
 KeyReach is an Arabic and English keyboard for iPhone.
 
