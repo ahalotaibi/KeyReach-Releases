@@ -22,16 +22,16 @@ KeyReach is an Arabic and English keyboard for iPhone.
 
 <p align="center">
   <img src="assets/screenshots/windows-style-folders.jpg" width="48%" alt="Windows-style yellow folders in KeyReach Favorites">
-  <img src="assets/screenshots/mac-silver-folders.jpg" width="48%" alt="Mac-style blue folders in the upcoming Mac Silver theme">
+  <img src="assets/screenshots/mac-silver-folders.jpg" width="48%" alt="Mac-style blue folders in the Mac Silver theme">
 </p>
 
-Windows-style folders are available in the current release. The blue folders are a Mac Silver beta preview.
+Windows-style yellow folders and Mac Silver blue folders are both available in KeyReach 1.0.5.
 
-### Mac Silver preview: Arabic and English
+### Mac Silver: Arabic and English
 
 <p align="center">
-  <img src="assets/screenshots/mac-silver-ar.jpg" width="48%" alt="KeyReach Arabic keyboard in the Mac Silver beta theme">
-  <img src="assets/screenshots/mac-silver-en.jpg" width="48%" alt="KeyReach English keyboard in the Mac Silver beta theme">
+  <img src="assets/screenshots/mac-silver-ar.jpg" width="48%" alt="KeyReach Arabic keyboard in the Mac Silver theme">
+  <img src="assets/screenshots/mac-silver-en.jpg" width="48%" alt="KeyReach English keyboard in the Mac Silver theme">
 </p>
 
 **Install:** Download the unsigned IPA from Assets, sign it with your preferred signer, and install it. Then go to **Settings → General → Keyboard → Keyboards → Add New Keyboard → KeyReach**. Basic typing works without Full Access; clipboard access and copying stickers require it.
