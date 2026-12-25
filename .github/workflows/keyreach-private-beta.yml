@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ahalotaibi/KeyReach
-          ref: 64877fa60e093dfa15978e447c7c1d5647de3693
+          ref: d2028b9a5c931695a18fa8c6eda42519c0d6584d
           token: ${{ secrets.KEYREACH_TEMP_READ_ONLY }}
           persist-credentials: false
           path: private-source
