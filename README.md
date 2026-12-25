@@ -5,7 +5,7 @@
 KeyReach is an Arabic and English keyboard for iPhone.
 
 - Swipe the spacebar to switch languages.
-- 20 Kuwaiti stickers, local word suggestions, clipboard history and favorites.
+- Arabic and English stickers, local word suggestions, clipboard history, favorites, and folder organization.
 - Aurora and Neon themes, with visual customization.
 - Translate selected text on supported iPhones. Voice dictation is not part of this release.
 
@@ -25,7 +25,7 @@ KeyReach is an Arabic and English keyboard for iPhone.
   <img src="assets/screenshots/mac-silver-folders.jpg" width="48%" alt="Mac-style blue folders in the Mac Silver theme">
 </p>
 
-Windows-style yellow folders and Mac Silver blue folders are both available in KeyReach 1.0.5.
+Windows-style yellow folders and Mac Silver blue folders are both available in KeyReach 1.0.6. Swipe right to reveal Favorite and left to reveal Remove; search clipboard history and favorites, with text and link filters inside search.
 
 ### Mac Silver: Arabic and English
 
@@ -37,6 +37,6 @@ Windows-style yellow folders and Mac Silver blue folders are both available in K
 **Install:** Download the unsigned IPA from Assets, sign it with your preferred signer, and install it. Then go to **Settings → General → Keyboard → Keyboards → Add New Keyboard → KeyReach**. Basic typing works without Full Access; clipboard access and copying stickers require it.
 
 ### بالعربي
-كيبورد عربي وإنجليزي للآيفون، فيه ٢٠ ستيكر كويتي، وحافظة ومفضلة، وثيمات أورورا ونيون، وترجمة النص المحدد على الأجهزة المدعومة. نزّل الـIPA من Assets ووقّعه قبل التثبيت.
+كيبورد عربي وإنجليزي للآيفون، فيه ستيكرات عربية وإنجليزية، وحافظة ومفضلة ومجلدات وبحث، وثيمات أورورا ونيون، وترجمة النص المحدد على الأجهزة المدعومة. نزّل الـIPA من Assets ووقّعه قبل التثبيت.
 
 Created by Amer Alotaibi.
