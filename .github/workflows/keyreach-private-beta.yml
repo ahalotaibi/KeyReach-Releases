@@ -1,0 +1,120 @@
+name: KeyReach private beta validation
+on:
+  push:
+    branches: [validation/private-beta-20261225]
+    paths: [.github/workflows/keyreach-private-beta.yml]
+permissions:
+  contents: read
+concurrency:
+  group: keyreach-private-beta-20261225
+  cancel-in-progress: false
+jobs:
+  beta:
+    if: github.repository == 'ahalotaibi/KeyReach-Releases' && github.ref == 'refs/heads/validation/private-beta-20261225'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Fetch the pinned private source
+        uses: actions/checkout@v4
+        with:
+          repository: ahalotaibi/KeyReach
+          ref: 22a9c789f7fc6570ad86546692069cf7ae56b68b
+          token: ${{ secrets.KEYREACH_TEMP_READ_ONLY }}
+          persist-credentials: false
+          path: private-source
+      - name: Run the exact private verification and packaging recipe
+        shell: bash
+        working-directory: private-source
+        run: |
+          set -euo pipefail
+          umask 077
+          private_root="$PWD"
+          work="$RUNNER_TEMP/keyreach-private-run"
+          mkdir -p "$work"
+          export GITHUB_WORKSPACE="$private_root"
+          export GITHUB_STEP_SUMMARY="$work/private-summary.txt"
+          unset GITHUB_TOKEN GH_TOKEN || true
+          ruby -ryaml -e '
+            doc=YAML.safe_load(File.read(ARGV[0]), aliases: false)
+            steps=doc.fetch("jobs").fetch("beta").fetch("steps").select { |s| s.key?("run") }
+            names=steps.map { |s| s.fetch("name") }
+            abort "Unexpected validation steps" unless names == ["Verify keyboard tests and build for iPhone","Verify and package KeyReach 1.0.5"]
+            steps.each_with_index { |s,i| File.write(File.join(ARGV[1],"step-#{i}.sh"),s.fetch("run")) }
+          ' .github/workflows/keyreach-symbols-stickers-beta.yml "$work" >"$work/preparation.log" 2>&1
+          for step in 0 1; do
+            set +e
+            /bin/bash "$work/step-$step.sh" >"$work/step-$step.log" 2>&1
+            code=$?
+            set -e
+            printf '%s\n' "$code" > "$work/step-$step.status"
+            if [ "$code" -ne 0 ]; then
+              echo "Private test or package step $step failed. Encrypted diagnostics will be available."
+              exit "$code"
+            fi
+          done
+          echo "Private validation and packaging passed."
+      - name: Encrypt private results
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/keyreach-private-run"
+          if [ ! -d "$work" ]; then
+            echo "No private test outputs."
+            exit 1
+          fi
+          stage="$RUNNER_TEMP/keyreach-private-stage"
+          mkdir -p "$stage/audit" "$stage/logs" "$stage/ipa"
+          for f in "$work"/*.log "$work"/*.status "$work/private-summary.txt"; do
+            if [ -f "$f" ]; then cp "$f" "$stage/logs/"; fi
+          done
+          if [ -d "$RUNNER_TEMP/sticker42-proof" ]; then cp -R "$RUNNER_TEMP/sticker42-proof/." "$stage/audit/"; fi
+          if [ -d "$RUNNER_TEMP/keyreach42-out" ]; then
+            for f in "$RUNNER_TEMP/keyreach42-out"/*.ipa "$RUNNER_TEMP/keyreach42-out/SHA256SUMS.txt"; do
+              if [ -f "$f" ]; then cp "$f" "$stage/ipa/"; fi
+            done
+          fi
+          tar -C "$stage" -czf "$work/results.tar.gz" .
+          cat >"$work/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIESzCCArOgAwIBAgIUMTHB3xuLP0oJcs6QifijCcka7cIwDQYJKoZIhvcNAQEL
+          BQAwNTEzMDEGA1UEAwwqS2V5UmVhY2ggdGVtcG9yYXJ5IGJldGEgYXJ0aWZhY3Qg
+          cmVjaXBpZW50MB4XDTI2MTIyNTA2NDIzNloXDTI3MDEwNDA2NDIzNlowNTEzMDEG
+          A1UEAwwqS2V5UmVhY2ggdGVtcG9yYXJ5IGJldGEgYXJ0aWZhY3QgcmVjaXBpZW50
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA7WwaO48NBH7Vp62w9i8R
+          zJeVkiVDpSRjECFKDXjOCVj/5OCVSIeKNd+mOSTtWRzLxoD8cBL/SxmMiSBPqE6L
+          10OgmyHI38ygBFHXvyDaUGrM7Vi5PwmM5AMCoXFA0HXx9JSpySebn04Ygi5YAmtQ
+          n0/Wi93VrFs/njqMxq6bE121xQ3V/zlnzAB8LY3wGWGhFKxKT2t4C60x/kSf/957
+          wCtlTT+GF1nd8pCj4GOfCvY2nT/+dJCagxAOYH3qoEBHKWCLsqgJXSImHAkbaHuj
+          a3ybpy/FM6s7ycOmxMtpE0zjy7FezYtfkLzeYjl9KeMxqQ6yRkc+gLwUJfgd74+p
+          4SjrygYdzwSfn0NwUm99gi0tKFtgpplQ8nS/vwYq0pGDkQ4H3yXYSxWELqTjX1S6
+          FR5QYwmeb0HewAzmqfnas7gtsd+IYVYGnJsZP8tz9ckqT3mIsFw9mFDecjjM/gXr
+          /q/1hgoB0FEFaph+8yFTUsI3UGEilu3gx9sa8ZyaPD17AgMBAAGjUzBRMB0GA1Ud
+          DgQWBBTGjK0M9Sec5XtokDJgvlAu+aASqzAfBgNVHSMEGDAWgBTGjK0M9Sec5Xto
+          kDJgvlAu+aASqzAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBU
+          zzFZRkjWHS9FhXwoahL/2Lc3jKuHLoisRMbOKWfnIrp9FsmSps010dNUWiDZKt5g
+          3v8wH7nGEHtGXUscoIijld8IiTSlWJ4Xb0ZFxnmHYg10NTSmDNRrcNV8PJD96RmV
+          O9OI7o3sVNLpKgJacYVZlFXZ/Udc5pzwcc7b/B0K1O9j+TE31Z5BbrNz217ox4HP
+          4SBhx7iM+8J56Xn4XKuQ/ymihqAeg6iMfMFZFLeenz9q02GyNNZaYJdvpr98Bxfu
+          imcpJwBDLhSV7kkJ4n9HU/JkXVtYji+44PQz08SG2nRX2ydDQol7pYJjgSb2R0UI
+          FSmpg8usiqIyWSup/MSQY8dhcVhCox4BikSFXeCnICg+j0Bd1QQSz5Kp1r9tNLmh
+          6Y/m56DVdZmU41Vnt8iFoFZfPepLz2ai99y1VLlDzwo4GJvSc3BoJcJCApbNNWkJ
+          84H9uaITR9tFUyOi4wod1+NL4mKIfJtLj8QjAfrvp1roMdTtRotsQQuqfaCX3Cc=
+          -----END CERTIFICATE-----
+          CERT
+          ssl="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$ssl"
+          mkdir -p "$RUNNER_TEMP/keyreach-public-output"
+          "$ssl" cms -encrypt -aes-256-gcm -binary -in "$work/results.tar.gz" -out "$RUNNER_TEMP/keyreach-public-output/KeyReach-private-results.cms" -outform DER "$work/recipient.pem"
+          test -s "$RUNNER_TEMP/keyreach-public-output/KeyReach-private-results.cms"
+          echo "Encrypted result ready. No cleartext files uploaded."
+      - name: Upload encrypted result only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyReach-private-encrypted-results
+          path: ${{ runner.temp }}/keyreach-public-output/KeyReach-private-results.cms
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
