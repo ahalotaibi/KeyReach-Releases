@@ -104,29 +104,29 @@ jobs:
           tar -C "$stage" -czf "$work/results.tar.gz" .
           cat >"$work/recipient.pem" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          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
+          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
+          naEs27TG+i/FdSVC27tYhy0sCdWb+2k=
           -----END CERTIFICATE-----
           CERT
           ssl="$(brew --prefix openssl@3)/bin/openssl"
