@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ahalotaibi/KeyReach
-          ref: f64c404cb42801110e7a6cc959941a9923ee005d
+          ref: 2f9cbb7bade8d2accac4aa59338f859c7247abbf
           token: ${{ secrets.KEYREACH_CLIPBOARD_TEMP_READ_ONLY }}
           persist-credentials: false
           path: private-source
@@ -46,7 +46,7 @@ jobs:
           from pathlib import Path
           import sys, hashlib
           work=Path(sys.argv[1])
-          for name,digest in (("KeyReach-Clipboard4.patch","e0cfb6dc083d65e7afb73dfc7bc6cfd0f9305c714539ff519d0ed3598730eed9"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d")):
+          for name,digest in (("KeyReach-Clipboard4.patch","e0cfb6dc083d65e7afb73dfc7bc6cfd0f9305c714539ff519d0ed3598730eed9"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d"),("KeyReach-Clipboard4-FolderOrderAudit.swift","f626379b4183f8f03936122d19b54ab31dfd7a1ff54ddc429bbd3b67cc236c3d")):
               p=Path(name)
               assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
           p=work/"step-0.sh"
@@ -58,6 +58,7 @@ jobs:
           marker='swiftc Keyboard/Geometry.swift Keyboard/WordSuggestions.swift Keyboard/SavedText.swift'
           once(marker,'git apply --check "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\ngit apply "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\n'+marker)
           once('"$GITHUB_WORKSPACE/KeyReach-CustomizationEntryAudit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard4-Audit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"')
+          once('"$GITHUB_WORKSPACE/KeyReach-FolderOrderAudit61.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard4-FolderOrderAudit.swift"')
           once('Set :CFBundleVersion 3','Set :CFBundleVersion 4')
           p.write_text(s)
           p=work/"step-1.sh"
