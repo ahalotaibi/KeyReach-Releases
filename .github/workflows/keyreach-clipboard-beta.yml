@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ahalotaibi/KeyReach
-          ref: 2f9cbb7bade8d2accac4aa59338f859c7247abbf
+          ref: 02e013ceafaad262f374907be9d41979c581c03a
           token: ${{ secrets.KEYREACH_CLIPBOARD_TEMP_READ_ONLY }}
           persist-credentials: false
           path: private-source
@@ -46,7 +46,7 @@ jobs:
           from pathlib import Path
           import sys, hashlib
           work=Path(sys.argv[1])
-          for name,digest in (("KeyReach-Clipboard4.patch","e0cfb6dc083d65e7afb73dfc7bc6cfd0f9305c714539ff519d0ed3598730eed9"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d"),("KeyReach-Clipboard4-FolderOrderAudit.swift","f626379b4183f8f03936122d19b54ab31dfd7a1ff54ddc429bbd3b67cc236c3d")):
+          for name,digest in (("KeyReach-Clipboard4.patch","e0cfb6dc083d65e7afb73dfc7bc6cfd0f9305c714539ff519d0ed3598730eed9"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d"),("KeyReach-Clipboard4-FolderOrderAudit.swift","f626379b4183f8f03936122d19b54ab31dfd7a1ff54ddc429bbd3b67cc236c3d"),("KeyReach-Clipboard5.patch","09b98ea15321c993f9b919e1e20c44b859973737c1cdbdc5db79110256fbe66f"),("KeyReach-Clipboard5-Audit.swift","aaa833bca48d0cc7ece097ec3fada36423ffeb6d59d44f121b8de4f013b48b38"),("KeyReach-Clipboard5-FolderOrderAudit.swift","953b72fdea886df1d51bcd3fbe0ba66d0ac128a919738db4a23a4fcc939577dd")):
               p=Path(name)
               assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
           p=work/"step-0.sh"
@@ -56,15 +56,15 @@ jobs:
               assert s.count(old)==1,old[:100]
               s=s.replace(old,new,1)
           marker='swiftc Keyboard/Geometry.swift Keyboard/WordSuggestions.swift Keyboard/SavedText.swift'
-          once(marker,'git apply --check "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\ngit apply "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\n'+marker)
-          once('"$GITHUB_WORKSPACE/KeyReach-CustomizationEntryAudit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard4-Audit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"')
-          once('"$GITHUB_WORKSPACE/KeyReach-FolderOrderAudit61.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard4-FolderOrderAudit.swift"')
-          once('Set :CFBundleVersion 3','Set :CFBundleVersion 4')
+          once(marker,'git apply --check "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\ngit apply "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\ngit apply --check "$GITHUB_WORKSPACE/KeyReach-Clipboard5.patch"\ngit apply "$GITHUB_WORKSPACE/KeyReach-Clipboard5.patch"\nsed -i \'\' \'s/CURRENT_PROJECT_VERSION: "4"/CURRENT_PROJECT_VERSION: "5"/\' project.yml\n'+marker)
+          once('"$GITHUB_WORKSPACE/KeyReach-CustomizationEntryAudit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard5-Audit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"')
+          once('"$GITHUB_WORKSPACE/KeyReach-FolderOrderAudit61.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard5-FolderOrderAudit.swift"')
+          once('Set :CFBundleVersion 3','Set :CFBundleVersion 5')
           p.write_text(s)
           p=work/"step-1.sh"
           s=p.read_text()
           assert s.count('= 3\n') == 2
-          s=s.replace('= 3\n','= 4\n').replace('build3-symbols-stickers','build4-clipboard')
+          s=s.replace('= 3\n','= 5\n').replace('build3-symbols-stickers','build5-clipboard')
           p.write_text(s)
           PY_RECIPE
           for step in 0 1; do
@@ -104,29 +104,29 @@ jobs:
           tar -C "$stage" -czf "$work/results.tar.gz" .
           cat >"$work/recipient.pem" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEMzCCApugAwIBAgIUdEUmc5kVJZFacxt1gDGF9vOvvcYwDQYJKoZIhvcNAQEL
-          BQAwKTEnMCUGA1UEAwweS2V5UmVhY2ggcHJpdmF0ZSBiZXRhIGRlbGl2ZXJ5MB4X
-          DTI2MTIyNTEyNDIwMFoXDTI2MTIyODEyNDIwMFowKTEnMCUGA1UEAwweS2V5UmVh
-          Y2ggcHJpdmF0ZSBiZXRhIGRlbGl2ZXJ5MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
-          MIIBigKCAYEA4cxXAUNRCONMDDLQ1LJ+WS3utmsMtGMCpW39jXcdsMh+Fi+h7nhm
-          bxHmb4rNzN6EqP0hwlfOW3+XjsRGcIi4SPqLGRwbRyLoXD8CQ0TfL8DBtsTmnhRM
-          zYmvIDFONbvgR8NQCI+8OhtaDRvhCiHBJrIFAP8/o2wh+m4fdUVyJCrJHAt9PEGu
-          W27Iyzs50zke08EmaM65Ge13PaKg/WL4sTC8xfPUPBYNspe594euj69NGHJIdrrO
-          qxOVhPAjaTSYuQsgnL7/jjoXi1cjFTOkGa52pM8tKmn9Xz5G0dXjHanbSwnd9HMS
-          SqIhxTCpJNfq0rWmL9N1zXrgG61NJfRFk0A9rAU+DwgpGUh9z+KAzqRCVX2vO2yX
-          ucWVDdPXxa6DCa/KE5u7pChxtT1I6D9ogLYKvlkvcpmjQFotYE1wc4TomhK0/I80
-          Qqz7qGMzQytqSIAWfmKzcY0vZhifKHLaHwpYdF0N58xbsCw1WLPdO2rxOUK8PnWX
-          d8fTDI4BhRgfAgMBAAGjUzBRMB0GA1UdDgQWBBTVrRWBcnYkAhIViA8OGN0KVgHh
-          6zAfBgNVHSMEGDAWgBTVrRWBcnYkAhIViA8OGN0KVgHh6zAPBgNVHRMBAf8EBTAD
-          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBq8sBPOD1VOlKBX3NtHFsIl5FPSVKHb6p5
-          Wo6oZmaXdxKPvkfbaJhvhkyzIKvpvtuEcD34QOXtNNsPF+oHHgEE99XaUJLKK3C9
-          59kxuAIzvtp86ckYwBkcCv0DR/IuIHalp8BzcVvcNj8oUv79MDVyWKhFcvZRQBSY
-          4HuEUGPeQCeG2PugVPeAY5vpnK0FzwHaVno56B5E4/fkLdWnnkxzdOVYwVuWennA
-          fTc7aAJRbWNQxv4VyxnXGJ4K/zKuClknN2lVh9J1iLBxWi4R8KjmXDiF3mrI+TPp
-          t5hlq1K0bNkebn1/hVWTlfFJ3XHL3d9a5Poq/eQTUV+7+mrrf7BoNeYAz9AT50cg
-          3mO2Hdy+AX8AztgdPtusRJbMf4bw7Uz8OOc/KwR5rn3eUvdVWHX7EN0NX5mqVXlH
-          7IFyge/W4ygD27hxUAJ5cP4ZSr54DxqH1nM+R0D9ALJ8ApIruFNi5wTKQXPeWMfZ
-          naEs27TG+i/FdSVC27tYhy0sCdWb+2k=
+          MIIENzCCAp+gAwIBAgIUYmkQAnKYMe/nWpnpQ6L5Ue/p604wDQYJKoZIhvcNAQEL
+          BQAwKzEpMCcGA1UEAwwgS2V5UmVhY2ggcHJpdmF0ZSBiZXRhIDUgZGVsaXZlcnkw
+          HhcNMjYxMjI1MTM1NDIyWhcNMjYxMjI4MTM1NDIyWjArMSkwJwYDVQQDDCBLZXlS
+          ZWFjaCBwcml2YXRlIGJldGEgNSBkZWxpdmVyeTCCAaIwDQYJKoZIhvcNAQEBBQAD
+          ggGPADCCAYoCggGBAJO4Tmrui74cVzS1bo+8ja93GKeXjKZ5ptfONfKi9KOk5Hzf
+          C0I5ad7gTt7uxaLtYT0iJwMurhxkKPnL7XZG2EB/KfQmYWnWRuy94aVDa6uFf8+j
+          dTU1VFDtx9jJ1SD6xLI7DUH2DOMTQD0UQLnnszY5/gO+HTsD/wnrKYsEkvbp4+/C
+          c8CGyap2l6sCrEw5dGj8VYMisGrjJJfca+MTPvocRIXBS74XVI6q1Gr7NPVctnZ3
+          oeDLKdrohP9GP9BNs8mGy5ddTtVc8DjtvdrU+wTzXTVJfg0lM/X4E9YRrKerU+hm
+          w/A/qcjjsgHag0LehI7sjsW6Wur/FfnNh3JcodaOSfYXxRHO8OErpFNAjV+y1WFK
+          Co2mv360y24+NH6qB0ryFqGx/Ls3TqrpGXqTEkfFVBKCQFxIL6XhXqqt5NeoIQ3N
+          cxuuleoeIn07VJG4X0E3hmX18Z/hHDlpyeK+kYJoxzvMnjaeCUhaguzJ9kxdSP4i
+          /6SpmPKccZlvCEcuQQIDAQABo1MwUTAdBgNVHQ4EFgQULRw1Aqjs1zx2JE8xtrNU
+          o2jWaWcwHwYDVR0jBBgwFoAULRw1Aqjs1zx2JE8xtrNUo2jWaWcwDwYDVR0TAQH/
+          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAWB7MJH7t9n89mnhqAYZ2slN0u4jy
+          kEeMg//UFOPFfdNNKZj17CA9Q/T9Lb/eogTuJ1+UAHYdoji5JHRT0sXn97+Ek+Kr
+          7sF4TsCv5WeKE3dKTTUCVR/lT1a+KTSXeWu7eiUs32CHN+747iRqbzNsZ1iGKu60
+          RdUBpvJ8C6EHPLkHdFpSE1rLFjSZ+K5BCPHPWAvqy9Qr4lEhJLcO3gezVilk/msm
+          CAIDj9JcNR+8ZLK34ra4fc9cPR5mrqPWcXSQM23yUIhHAK2MhqzVR88TSLf3PcwM
+          Tw53uRKNg/2RPSSmJQy9yuczgqThTyDrmfR3izi4O3Plwugu0mF1JiwPQzcwha7n
+          0xRFqzKFYEo0yd70TwkJjmfrDIyVwFEUVDfBLt57l1g5x9seNSmKKx7l0pE/MXpp
+          JcKW1SimpyxUSqGprKcbjP0Wt/S0XoGj6Kv6fP9Wuj2O1wuU7YSOhykSud1oCm1X
+          YifipOSK+0aw+7q7jWfzfhFrLEKLtvx/LuMX
           -----END CERTIFICATE-----
           CERT
           ssl="$(brew --prefix openssl@3)/bin/openssl"
@@ -144,3 +144,4 @@ jobs:
           if-no-files-found: error
           retention-days: 2
           compression-level: 0
+
