@@ -1,0 +1,145 @@
+name: KeyReach private clipboard beta validation
+on:
+  push:
+    branches: [validation/clipboard-beta-20261225]
+    paths: [.github/workflows/keyreach-clipboard-beta.yml]
+permissions:
+  contents: read
+concurrency:
+  group: keyreach-clipboard-beta-20261225
+  cancel-in-progress: false
+jobs:
+  beta:
+    if: github.repository == 'ahalotaibi/KeyReach-Releases' && github.ref == 'refs/heads/validation/clipboard-beta-20261225'
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: Fetch the pinned private source
+        uses: actions/checkout@v4
+        with:
+          repository: ahalotaibi/KeyReach
+          ref: a080f21e41013099013c2e8532bb4e9a3b6460ea
+          token: ${{ secrets.KEYREACH_CLIPBOARD_TEMP_READ_ONLY }}
+          persist-credentials: false
+          path: private-source
+      - name: Run the exact private verification and packaging recipe
+        shell: bash
+        working-directory: private-source
+        run: |
+          set -euo pipefail
+          umask 077
+          private_root="$PWD"
+          work="$RUNNER_TEMP/keyreach-private-run"
+          mkdir -p "$work"
+          export GITHUB_WORKSPACE="$private_root"
+          export GITHUB_STEP_SUMMARY="$work/private-summary.txt"
+          unset GITHUB_TOKEN GH_TOKEN || true
+          ruby -ryaml -e '
+            doc=YAML.safe_load(File.read(ARGV[0]), aliases: false)
+            steps=doc.fetch("jobs").fetch("beta").fetch("steps").select { |s| s.key?("run") }
+            names=steps.map { |s| s.fetch("name") }
+            abort "Unexpected validation steps" unless names == ["Verify keyboard tests and build for iPhone","Verify and package KeyReach 1.0.5"]
+            steps.each_with_index { |s,i| File.write(File.join(ARGV[1],"step-#{i}.sh"),s.fetch("run")) }
+          ' .github/workflows/keyreach-symbols-stickers-beta.yml "$work" >"$work/preparation.log" 2>&1
+          # The clipboard patch and the new audit are stored only in the pinned private repo.
+          python3 - "$work" <<'PY_RECIPE'
+          from pathlib import Path
+          import sys, hashlib
+          work=Path(sys.argv[1])
+          for name,digest in (("KeyReach-Clipboard4.patch","b2a947486a9c9c17ac342842415ff753d1f9834dcc7216a4fc166c479751ede7"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d")):
+              p=Path(name)
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
+          p=work/"step-0.sh"
+          s=p.read_text()
+          def once(old,new):
+              global s
+              assert s.count(old)==1,old[:100]
+              s=s.replace(old,new,1)
+          marker='swiftc Keyboard/Geometry.swift Keyboard/WordSuggestions.swift Keyboard/SavedText.swift'
+          once(marker,'git apply --check "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\ngit apply "$GITHUB_WORKSPACE/KeyReach-Clipboard4.patch"\n'+marker)
+          once('"$GITHUB_WORKSPACE/KeyReach-CustomizationEntryAudit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"', '"$GITHUB_WORKSPACE/KeyReach-Clipboard4-Audit.swift" >> "$RUNNER_TEMP/KeyboardViewController.swift"')
+          once('Set :CFBundleVersion 3','Set :CFBundleVersion 4')
+          p.write_text(s)
+          p=work/"step-1.sh"
+          s=p.read_text()
+          assert s.count('= 3\n') == 2
+          s=s.replace('= 3\n','= 4\n').replace('build3-symbols-stickers','build4-clipboard')
+          p.write_text(s)
+          PY_RECIPE
+          for step in 0 1; do
+            set +e
+            /bin/bash "$work/step-$step.sh" >"$work/step-$step.log" 2>&1
+            code=$?
+            set -e
+            printf '%s\n' "$code" > "$work/step-$step.status"
+            if [ "$code" -ne 0 ]; then
+              echo "Private test or package step $step failed. Encrypted diagnostics will be available."
+              exit "$code"
+            fi
+          done
+          echo "Private validation and packaging passed."
+      - name: Encrypt private results
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/keyreach-private-run"
+          if [ ! -d "$work" ]; then
+            echo "No private test outputs."
+            exit 1
+          fi
+          stage="$RUNNER_TEMP/keyreach-private-stage"
+          mkdir -p "$stage/audit" "$stage/logs" "$stage/ipa"
+          for f in "$work"/*.log "$work"/*.status "$work/private-summary.txt"; do
+            if [ -f "$f" ]; then cp "$f" "$stage/logs/"; fi
+          done
+          if [ -d "$RUNNER_TEMP/sticker42-proof" ]; then cp -R "$RUNNER_TEMP/sticker42-proof/." "$stage/audit/"; fi
+          if [ -d "$RUNNER_TEMP/keyreach42-out" ]; then
+            for f in "$RUNNER_TEMP/keyreach42-out"/*.ipa "$RUNNER_TEMP/keyreach42-out/SHA256SUMS.txt"; do
+              if [ -f "$f" ]; then cp "$f" "$stage/ipa/"; fi
+            done
+          fi
+          tar -C "$stage" -czf "$work/results.tar.gz" .
+          cat >"$work/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIESTCCArGgAwIBAgIUF8lGQHeL3spABctzZB4M8ilsfVYwDQYJKoZIhvcNAQEL
+          BQAwNDEyMDAGA1UEAwwpS2V5UmVhY2ggY2xpcGJvYXJkIHByaXZhdGUgYmV0YSBy
+          ZWNpcGllbnQwHhcNMjYxMjI1MTA0NDQ5WhcNMjcwMTA4MTA0NDQ5WjA0MTIwMAYD
+          VQQDDClLZXlSZWFjaCBjbGlwYm9hcmQgcHJpdmF0ZSBiZXRhIHJlY2lwaWVudDCC
+          AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAJ2k1uGhAeFwXRVH9W6F/wkH
+          apmwhNOvnRigAPZd8OOPYxujER9nK67t9prGxlHjYTsWZ/V83Cv4CH8SFXsZAWYt
+          C/9BRAj2fV5Y9AgfDSHQUdBA4vXPN08Q1uPVfOPWBXovyRdNmF3zsb/W0uAnNYpW
+          m25qIH26+6p1gjISbV9MEQLV3R+GhgQmK6t+4HhFh8UN7SdruP3evM8CbqUcuq7J
+          uBjEmsoldaCCyGOYMpI3y14Ou5z0kaVSdoGclWKYCeu+AIkBQiHFl1kqneUCCJSe
+          UqS5WvyIWBmryA3hOutzV5h+JiHcYoSxROGX7CeHsUbu2OsMgFNzXhXmz2bkgYq3
+          /RXynspbFMDcZqyzovB10dqh5+SnR2HnKmQf0iIDreiYqPhD2ZLQy7ejmFdAvP+Q
+          tmr1IZwZ3PPAdp5l4pFjbS5F2Ceg0XCp4kEzv8f1orZDUnfIEHrXVwBOwG0yjBFT
+          2emqxNL89dcJtbjSdFsyaLhWQoLHLABqX+L5PS0WgQIDAQABo1MwUTAdBgNVHQ4E
+          FgQUr7v+zzw5Ou9IAzmVY+iw8RuKPKEwHwYDVR0jBBgwFoAUr7v+zzw5Ou9IAzmV
+          Y+iw8RuKPKEwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAAPNU
+          /KsTWyOBfcRbEUBfWZlPJkg7KaOLRSQWquAU0lEUpIta4ZTrvDau9wJTlZd+W3R9
+          K8oy4vGu2s7jVC/vyIfL/NCVpQNQ+WIhYxVUZw5wH1fFdFFy0G17TE8JcfSRetbM
+          foaA30jRJgO3ggySrgoAQP4Cb4gcJZrxsA/rNIdg2jxY+jiwIj9sjBkkXaQh+RXA
+          S9015mkHpqkWbNXYlfQjLZUO5Tx52M07zWbCcXH4ylyJ0Jpud+lnN4atWwJ5ASOv
+          bOgn0jFREBe7oZQRJ70BF9Yw6PHTEsyT86AbofK5SQVMyy39W6kmei+RVL7Sfb36
+          ls83lWTNwPgWjqBYd0lZkE3VS/72INS4LzFW54n5csSsqEqfXKUoCmgjeRVauZKl
+          1sXn4qFF2YMYO4/RTxjovc1EfEMaZyB4nn//jpMVY1+V8JfMyrKTrb6VYibrM6g9
+          gP4XfGVwF/epiEB0clp3dVvAqVR9AnyRZEzbAcPUzU8gvw9LL3+EKxa4TMid
+          -----END CERTIFICATE-----
+          CERT
+          ssl="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$ssl"
+          mkdir -p "$RUNNER_TEMP/keyreach-public-output"
+          "$ssl" cms -encrypt -aes-256-gcm -binary -in "$work/results.tar.gz" -out "$RUNNER_TEMP/keyreach-public-output/KeyReach-clipboard-private-results.cms" -outform DER "$work/recipient.pem"
+          test -s "$RUNNER_TEMP/keyreach-public-output/KeyReach-clipboard-private-results.cms"
+          echo "Encrypted result ready. No cleartext files uploaded."
+      - name: Upload encrypted result only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyReach-clipboard-private-encrypted-results
+          path: ${{ runner.temp }}/keyreach-public-output/KeyReach-clipboard-private-results.cms
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
