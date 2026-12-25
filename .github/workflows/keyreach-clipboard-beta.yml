@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ahalotaibi/KeyReach
-          ref: a080f21e41013099013c2e8532bb4e9a3b6460ea
+          ref: f64c404cb42801110e7a6cc959941a9923ee005d
           token: ${{ secrets.KEYREACH_CLIPBOARD_TEMP_READ_ONLY }}
           persist-credentials: false
           path: private-source
@@ -46,7 +46,7 @@ jobs:
           from pathlib import Path
           import sys, hashlib
           work=Path(sys.argv[1])
-          for name,digest in (("KeyReach-Clipboard4.patch","b2a947486a9c9c17ac342842415ff753d1f9834dcc7216a4fc166c479751ede7"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d")):
+          for name,digest in (("KeyReach-Clipboard4.patch","e0cfb6dc083d65e7afb73dfc7bc6cfd0f9305c714539ff519d0ed3598730eed9"),("KeyReach-Clipboard4-Audit.swift","9a3ee0a367cad036caf0d3e57d405d674ab9f8059a3a3df98362f4502515c66d")):
               p=Path(name)
               assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
           p=work/"step-0.sh"
