@@ -12,7 +12,7 @@ jobs:
   beta:
     if: github.repository == 'ahalotaibi/KeyReach-Releases' && github.ref == 'refs/heads/validation/private-beta-20261225'
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Fetch the pinned private source
         uses: actions/checkout@v4
